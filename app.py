@@ -2,83 +2,72 @@ import streamlit as st
 from PIL import Image, ImageDraw
 import io
 
-# Configuración de página
 st.set_page_config(page_title="Aventura Botánica", page_icon="🌿")
 
-# --- MOTOR DE ANIMACIÓN PIXEL ART ---
-def generar_gif_aventura():
+def crear_animacion_pixel_art():
     frames = []
-    # Tamaño pequeño para efecto Pixel Art (64x64)
-    canvas_size = 64
-    
-    for i in range(20):  # 20 cuadros de animación
-        # Creamos un cuadro nuevo (Fondo cielo y pasto)
-        img = Image.new('RGB', (canvas_size, canvas_size), (135, 206, 235)) # Cielo
-        draw = ImageDraw.Draw(img)
+    # Dibujamos 20 cuadros para el movimiento
+    for f in range(20):
+        # Lienzo de 128x80 (estilo GameBoy Wide)
+        img = Image.new('RGB', (128, 80), (135, 206, 235)) # Cielo azul
+        d = ImageDraw.Draw(img)
         
-        # Dibujamos el suelo (Pasto)
-        draw.rectangle([0, 45, 64, 64], fill=(34, 139, 34))
-        
-        # Dibujamos unas flores pixeladas simples
-        for f in range(5):
-            draw.point([(10+f*12, 48), (11+f*12, 48)], fill=(255, 105, 180))
+        # --- EL JARDÍN ---
+        d.rectangle([0, 50, 128, 80], fill=(34, 139, 34)) # Pasto
+        # Unas floresitas de colores
+        for i in range(0, 128, 15):
+            d.point([(i, 55), (i+1, 56)], fill=(255, 105, 180)) # Rosas
             
-        # Movimiento horizontal basado en el frame 'i'
-        pos_x = (i * 2) - 10
+        # El arco del Jardín Botánico (al final del camino)
+        d.rectangle([100, 20, 125, 50], outline=(101, 67, 33), width=2) # Arco madera
         
-        # 👩 CHICA (Píxeles básicos)
-        # Cuerpo (azul), Cabeza (piel), Cabello (café)
-        draw.rectangle([pos_x, 32, pos_x+4, 44], fill=(0, 0, 255)) # Vestido
-        draw.rectangle([pos_x, 28, pos_x+4, 32], fill=(255, 224, 189)) # Cara
-        draw.rectangle([pos_x-1, 26, pos_x+5, 29], fill=(139, 69, 19)) # Pelo
+        # --- MOVIMIENTO ---
+        paso = f * 4
         
-        # ♿ PERSONA EN SILLA DE RUEDAS
-        px_silla = pos_x + 8
-        draw.rectangle([px_silla, 35, px_silla+6, 42], fill=(200, 0, 0)) # Camiseta
-        draw.rectangle([px_silla+1, 31, px_silla+5, 35], fill=(255, 224, 189)) # Cara
-        draw.ellipse([px_silla-2, 38, px_silla+6, 46], outline=(50, 50, 50), width=1) # Rueda
+        # CHICO EN SILLA DE RUEDAS (Rojo y Gris)
+        c_x, c_y = 10 + paso, 45
+        d.rectangle([c_x+2, c_y, c_x+6, c_y+6], fill=(255, 200, 150)) # Cabeza
+        d.rectangle([c_x+1, c_y+6, c_x+7, c_y+12], fill=(50, 50, 200)) # Camisa
+        d.ellipse([c_x-1, c_y+10, c_x+8, c_y+18], outline=(100, 100, 100), width=2) # Rueda
         
-        # Escalar la imagen para que se vea pixelada pero grande
-        img_rescaled = img.resize((400, 400), resample=Image.NEAREST)
-        frames.append(img_rescaled)
+        # CHICA (Vestido verde, empujando)
+        g_x, g_y = paso - 5, 42
+        d.rectangle([g_x+2, g_y, g_x+6, g_y+6], fill=(255, 200, 150)) # Cabeza
+        d.rectangle([g_x+1, g_y+6, g_x+7, g_y+18], fill=(255, 105, 180)) # Vestido
+        d.line([g_x+6, g_y+10, c_x+1, g_y+12], fill=(255, 200, 150), width=1) # Brazo
+        
+        # Re-escalar para que se vea "Pixel Art" grande y nítido
+        img = img.resize((512, 320), resample=Image.NEAREST)
+        frames.append(img)
+    
+    # Guardar en memoria
+    out = io.BytesIO()
+    frames[0].save(out, format='GIF', save_all=True, append_images=frames[1:], duration=100, loop=0)
+    return out.getvalue()
 
-    # Guardar en un buffer de memoria como GIF
-    buf = io.BytesIO()
-    frames[0].save(buf, format='GIF', save_all=True, append_images=frames[1:], duration=100, loop=0)
-    return buf.getvalue()
+# --- INTERFAZ ---
+st.title("🎒 ¿Lista para la aventura?")
 
-# --- INTERFAZ DE STREAMLIT ---
-st.markdown("""
-    <style>
-    .nota-burbuja {
-        background: #fff; border: 3px solid #000; padding: 15px;
-        border-radius: 10px; font-family: monospace; box-shadow: 4px 4px 0px #888;
-    }
-    </style>
-""", unsafe_allow_html=True)
+if 'ver_escena' not in st.session_state:
+    st.session_state.ver_escena = False
 
-if 'aventura' not in st.session_state:
-    st.session_state.aventura = False
-
-if not st.session_state.aventura:
-    st.title("🎒 ¿Lista para la aventura?")
-    if st.button("¡SÍ, VAMOS!"):
-        st.session_state.aventura = True
+if not st.session_state.ver_escena:
+    if st.button("¡SÍ, VAMOS! 😍", use_container_width=True):
+        st.session_state.ver_escena = True
         st.rerun()
 else:
-    # Generamos el GIF al vuelo
-    gif_data = generar_gif_aventura()
+    # Genera la animación automáticamente
+    gif_binario = crear_animacion_pixel_art()
+    st.image(gif_binario)
     
-    st.image(gif_data)
-    
-    # La nota solicitada
+    # La nota tipo burbuja
     st.markdown("""
-        <div class="nota-burbuja">
-            💬 <b>El Dominio:</b><br>
-            Nos vemos a la 1:00 PM en el Jardín Botánico. 🌿🌸
+        <div style="background:#fff9c4; border:3px solid #fbc02d; padding:20px; border-radius:10px; font-family:monospace;">
+            <h3 style="margin:0; color:#f57f17;">📍 NOTA:</h3>
+            <p style="font-size:18px;">Nos vemos a la <b>1:00 PM</b> en el Jardín Botánico.</p>
         </div>
     """, unsafe_allow_html=True)
     
-    if st.button("Reiniciar"):
-        st.session_state.aventura = False
+    if st.button("Volver"):
+        st.session_state.ver_escena = False
         st.rerun()
